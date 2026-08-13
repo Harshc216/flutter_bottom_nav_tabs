@@ -120,10 +120,16 @@ class _CustomBottomNavigationState extends State<CustomBottomNavigation> {
         ),
         showSelectedLabels: widget.showSelectedLabel,
         showUnselectedLabels: widget.showUnselectedLabel,
-        items: widget.items.map((item) {
+        items: widget.items.asMap().entries.map((entry) {
+          final index = entry.key;
+          final item = entry.value;
+          final isSelected = index == _currentIndex;
+          final showLabel = isSelected
+              ? widget.showSelectedLabel
+              : widget.showUnselectedLabel;
           return BottomNavigationBarItem(
             icon: Icon(item.icon),
-            label: item.label ?? '',
+            label: showLabel ? (item.label ?? '') : '',
           );
         }).toList(),
       ),
