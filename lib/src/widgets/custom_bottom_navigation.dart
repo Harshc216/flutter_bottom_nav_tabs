@@ -48,22 +48,21 @@ class CustomBottomNavigation extends StatefulWidget {
     this.showUnselectedLabel = true,
     this.hapticFeedback = true,
     this.onItemTap,
-  })
-      : assert(
-  items.length >= 2 && items.length <= 6,
-  'CustomBottomNavigation requires 2 to 6 items.',
-  ),
-        assert(
-        items.length == screens.length,
-        'Items and screens must have the same length.',
+  })  : assert(
+          items.length >= 2 && items.length <= 6,
+          'CustomBottomNavigation requires 2 to 6 items.',
         ),
         assert(
-        defaultIndex >= 0,
-        'defaultIndex cannot be negative.',
+          items.length == screens.length,
+          'Items and screens must have the same length.',
         ),
         assert(
-        defaultIndex < items.length,
-        'defaultIndex must be less than the number of items.',
+          defaultIndex >= 0,
+          'defaultIndex cannot be negative.',
+        ),
+        assert(
+          defaultIndex < items.length,
+          'defaultIndex must be less than the number of items.',
         );
 
   @override
@@ -94,44 +93,115 @@ class _CustomBottomNavigationState extends State<CustomBottomNavigation> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final navBgColor = widget.backgroundColor ?? theme.canvasColor;
+    final activeIconColor = widget.selectedIconColor ?? theme.primaryColor;
+    final inactiveIconColor =
+        widget.unselectedIconColor ?? theme.disabledColor;
+    final activeLabelColor = widget.selectedLabelColor ?? activeIconColor;
+    final inactiveLabelColor =
+        widget.unselectedLabelColor ?? inactiveIconColor;
+    final navElevation = widget.elevation ?? 8;
+
     return Scaffold(
       body: IndexedStack(
         index: _currentIndex,
         children: widget.screens,
       ),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _currentIndex,
-        onTap: _onItemTap,
-        type: BottomNavigationBarType.fixed,
-        backgroundColor: widget.backgroundColor,
-        elevation: widget.elevation,
-        selectedItemColor: widget.selectedIconColor,
-        unselectedItemColor: widget.unselectedIconColor,
-        selectedFontSize: widget.selectedFontSize,
-        unselectedFontSize: widget.unselectedFontSize,
-        selectedLabelStyle: widget.selectedLabelStyle?.copyWith(
-          color: widget.selectedLabelColor,
-          fontSize: widget.selectedFontSize,
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: navBgColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          boxShadow: [
+            if (navElevation > 0)
+              BoxShadow(
+                color: Colors.black.withOpacity(0.08),
+                blurRadius: navElevation * 1.5,
+                offset: const Offset(0, -3),
+              ),
+          ],
         ),
-        unselectedLabelStyle:
-        widget.unselectedLabelStyle?.copyWith(
-          color: widget.unselectedLabelColor,
-          fontSize: widget.unselectedFontSize,
+        child: SafeArea(
+          child: Container(
+            height: 64,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: widget.items.asMap().entries.map((entry) {
+                final index = entry.key;
+                final item = entry.value;
+                final isSelected = index == _currentIndex;
+                final showLabel = isSelected
+                    ? widget.showSelectedLabel
+                    : widget.showUnselectedLabel;
+
+                return Expanded(
+                  child: InkWell(
+                    onTap: () => _onItemTap(index),
+                    splashColor: Colors.transparent,
+                    highlightColor: Colors.transparent,
+                    borderRadius: BorderRadius.circular(16),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 250),
+                      curve: Curves.easeInOut,
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? activeIconColor.withOpacity(0.12)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          AnimatedScale(
+                            scale: isSelected ? 1.12 : 1.0,
+                            duration: const Duration(milliseconds: 200),
+                            curve: Curves.easeInOut,
+                            child: Icon(
+                              item.icon,
+                              color: isSelected
+                                  ? activeIconColor
+                                  : inactiveIconColor,
+                              size: isSelected ? 24 : 22,
+                            ),
+                          ),
+                          if (showLabel &&
+                              item.label != null &&
+                              item.label!.isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            AnimatedDefaultTextStyle(
+                              duration: const Duration(milliseconds: 200),
+                              style: (isSelected
+                                      ? (widget.selectedLabelStyle ??
+                                          TextStyle(
+                                            fontSize: widget.selectedFontSize,
+                                            fontWeight: FontWeight.w600,
+                                          ))
+                                      : (widget.unselectedLabelStyle ??
+                                          TextStyle(
+                                            fontSize: widget.unselectedFontSize,
+                                            fontWeight: FontWeight.normal,
+                                          )))
+                                  .copyWith(
+                                color: isSelected
+                                    ? activeLabelColor
+                                    : inactiveLabelColor,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                              child: Text(item.label!),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
         ),
-        showSelectedLabels: widget.showSelectedLabel,
-        showUnselectedLabels: widget.showUnselectedLabel,
-        items: widget.items.asMap().entries.map((entry) {
-          final index = entry.key;
-          final item = entry.value;
-          final isSelected = index == _currentIndex;
-          final showLabel = isSelected
-              ? widget.showSelectedLabel
-              : widget.showUnselectedLabel;
-          return BottomNavigationBarItem(
-            icon: Icon(item.icon),
-            label: showLabel ? (item.label ?? '') : '',
-          );
-        }).toList(),
       ),
     );
   }
